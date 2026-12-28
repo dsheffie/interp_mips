@@ -1,0 +1,13 @@
+diff --git a/drivers/scsi/sgiwd93.c b/drivers/scsi/sgiwd93.c
+index 6594661db..029a862a9 100644
+--- a/drivers/scsi/sgiwd93.c
++++ b/drivers/scsi/sgiwd93.c
+@@ -213,7 +213,7 @@ static const struct scsi_host_template sgiwd93_template = {
+ 	.eh_host_reset_handler	= wd33c93_host_reset,
+ 	.can_queue		= 16,
+ 	.this_id		= 7,
+-	.sg_tablesize		= SG_ALL,
++	.sg_tablesize		= 1,		/* ARM shim services one HPC3 DMA segment per cmd; one sg seg = one chain drained fully */
+ 	.cmd_per_lun		= 8,
+ 	.dma_boundary		= PAGE_SIZE - 1,
+ 	.cmd_size		= sizeof(struct scsi_pointer),

@@ -1,3 +1,28 @@
+/* The ESP controller logic is derived from QEMU hw/scsi/esp.c (MIT license):
+ *
+ * Copyright (c) 2005-2006 Fabrice Bellard
+ * Copyright (c) 2012 Herve Poussineau
+ * Copyright (c) 2023 Mark Cave-Ayland
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -884,14 +909,7 @@ uint32_t jazz_esp::mode_page(uint8_t page, uint8_t pc, uint8_t *p) {
         p[2] = (cyls >> 16) & 0xff;
         p[3] = (cyls >> 8) & 0xff;
         p[4] = cyls & 0xff;
-        p[5] = 16;
-        p[6] = p[9] = (cyls >> 16) & 0xff;
-        p[7] = p[10] = (cyls >> 8) & 0xff;
-        p[8] = p[11] = cyls & 0xff;
-        p[13] = 200;
-        p[14] = p[15] = p[16] = 0xff;
-        p[20] = 5400 >> 8;
-        p[21] = 5400 & 0xff;
+        p[5] = 16;                               /* heads; precomp, step rate, landing zone and rpm left 0 (not reported) */
       }
       return 0x18;
     case 0x08:                                   /* caching: write cache enabled */

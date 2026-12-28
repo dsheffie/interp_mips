@@ -1,3 +1,28 @@
+/* The ESP controller logic is derived from QEMU hw/scsi/esp.c (MIT license):
+ *
+ * Copyright (c) 2005-2006 Fabrice Bellard
+ * Copyright (c) 2012 Herve Poussineau
+ * Copyright (c) 2023 Mark Cave-Ayland
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
+
 #ifndef __JAZZ_ESP_HH__
 #define __JAZZ_ESP_HH__
 
@@ -13,8 +38,8 @@ class jazz;
  * through R4030 channel 0, interrupting as local source 5, with one direct-access disk at SCSI
  * ID 0 backed by a raw image.  The register / phase / interrupt behaviour is a synchronous port
  * of QEMU hw/scsi/esp.c -- the controller NT 4.0's driver boots against in the J0 runs -- and
- * the disk target follows QEMU scsi-bus.c / scsi-disk.c (RESET unit attention after power-on and
- * bus reset, LUN != 0 handling, mode pages 1/4/8).  "Synchronous": the disk answers every
+ * the disk target follows QEMU scsi-bus.c (RESET unit attention after power-on and bus reset,
+ * LUN != 0 handling) and reports mode pages 1/4/8.  "Synchronous": the disk answers every
  * command immediately, so data is always ready by the time the guest issues TRANSFER INFO.
  * Writes land in an in-memory copy-on-write overlay unless disk_write (then in the image). */
 class jazz_esp {
