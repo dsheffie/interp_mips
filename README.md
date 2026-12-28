@@ -91,3 +91,16 @@ so it was unaffected by the romvec issue.
 
 Paths above are the local checkout locations; adjust for your tree. The IP22
 firmware blob `henry_arcs.bin` is built in `r9999/arcs/` (`make`).
+
+## Acknowledgments
+
+- **MAME**: its SGI Indy/Indigo2 drivers (Ryan Holtz and others) were the reference the IP22 device
+  models were checked against.
+- **IRIS** (Dominik Behr), the Rust Indy emulator: behaviour reference for the SEEQ Ethernet and SCC.
+- **QEMU**'s MIPS Magnum/Jazz board (Hervé Poussineau, with Fabrice Bellard and Mark Cave-Ayland on the
+  ESP): the Jazz SONIC, ESP, R4030 and G364 models follow it, and parts are derived from it (see
+  THIRD_PARTY.md).
+- **Linux/MIPS** IP22 and Jazz ports (David S. Miller, Ralf Baechle, Ladislav Michl, Thomas Bogendoerfer
+  and others) and **NetBSD**: register definitions and expected device behaviour.
+- **Berkeley SoftFloat** (John R. Hauser) for floating point, and **capstone** for disassembly.
+- `osx_elf.h` is the GNU C Library's `elf.h` (LGPL-2.1+), as packaged for macOS by Mathias Lafeldt.
