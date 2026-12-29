@@ -11,7 +11,7 @@
 
 struct state_t;
 class jazz_esp;
-class jazz_sonic;
+class jazz_net;
 
 /* jazz: a Microsoft Jazz / MIPS Magnum 4000 platform for interp_mips (--jazz), little-endian.
  * Device behaviour follows the J0 QEMU traces and register-level docs (QEMU hw/mips/jazz.c,
@@ -23,7 +23,7 @@ class jazz_sonic;
  *   0x40000000              G364 VRAM (plain memory)
  *   0x60000000 / 0x60080000 G364 ID byte / control registers (palette, timing, top of screen)
  *   0x80000000              R4030: storage with QEMU reset values + interval timer (IP6)
- *   0x80001000 .. 0x8000f000 local devices: SONIC (absent), ESP (jazz_esp), floppy, RTC data, i8042,
+ *   0x80001000 .. 0x8000f000 local devices: SONIC (jazz_net), ESP (jazz_esp), floppy, RTC data, i8042,
  *                           COM1/COM2, parallel, NVRAM (file-backed), MAC PROM, dummy DMA, LED
  *   0x90000000              ISA I/O (RTC index at 0x70, otherwise storage)
  *   0xf0000000              local interrupt source / enable (IP3)
@@ -65,7 +65,7 @@ private:
   uint64_t timer_period = 0, next_tick = 0;
   uint16_t imr = 0x10, isr = 0;                /* local interrupt enable / pending */
   jazz_esp *esp = nullptr;                     /* 53C94 SCSI at 0x80002000 */
-  jazz_sonic *sonic = nullptr;                 /* DP83932 Ethernet at 0x80001000 */
+  jazz_net *sonic = nullptr;                   /* DP83932 Ethernet at 0x80001000 */
   /* RTC (DS1287) */
   uint8_t rtc_index = 0, cmos[128];
   /* NVRAM (DS1225, 8 KiB) */

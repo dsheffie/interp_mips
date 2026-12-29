@@ -32,7 +32,7 @@
 #include <unistd.h>
 #include "jazz.hh"
 #include "jazz_esp.hh"
-#include "jazz_sonic.hh"
+#include "jazz_net.hh"
 #include "interpret.hh"
 
 /* local interrupt sources (bit = rc4030 jazz irq; Linux JAZZ_*_IRQ - JAZZ_IRQ_START) */
@@ -84,7 +84,7 @@ jazz::jazz(state_t *s, const std::string &nvram_file, uint64_t ms_insns, const s
     nvram = reinterpret_cast<uint8_t*>(mmap(nullptr, 8192, PROT_READ | PROT_WRITE, MAP_SHARED, nvram_fd, 0));
   }
   esp = new jazz_esp(this, disk, disk_write);
-  sonic = new jazz_sonic(this, ms_insns, net_tap);
+  sonic = new jazz_net(this, ms_insns, net_tap);
 }
 
 jazz::~jazz() {
