@@ -20,7 +20,7 @@
 #ifdef __APPLE__
 #include "TargetConditionals.h"
 #ifdef TARGET_OS_MAC
-#include "osx_elf.h"
+#include <libelf/gelf.h>   /* MacPorts libelf */
 #endif
 #else
 #include <elf.h>
@@ -131,7 +131,6 @@ void load_elf(const char* fn, state_t *ms) {
     int32_t p_filesz = bswap_(ph32->p_filesz);
     int32_t p_type = bswap_(ph32->p_type);
     uint32_t p_vaddr = bswap_(ph32->p_vaddr);
-    /* stolen from QEMU */
     if(p_type == PT_LOAD) {
       uint32_t sz = (p_vaddr + p_memsz);
       loaddr = std::min(loaddr, (p_vaddr - p_offset));
@@ -168,7 +167,6 @@ void load_elf(const char* fn, state_t *ms) {
     }
     
   }
-  /* again, stolen from QEMU */
   munmap(buf, s.st_size);
   //exit(-1);
 }
