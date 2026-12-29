@@ -42,7 +42,7 @@ echo ">> interp_mips"
 # sgi_* are the SGI/Indy platform (unused in jazz mode) but interpret.cc references their symbols;
 # include them so the link resolves (they pull no sockets/unwind/capstone).
 SRCS="wasm/em_main.cc interpret.cc loadelf.cc helper.cc pseudo_bios.cc sparse_mem.cc \
-      cache_model.cc saveState.cc jazz.cc jazz_esp.cc jazz_sonic.cc jazz_sdl.cc \
+      cache_model.cc saveState.cc jazz.cc g364.cc jazz_esp.cc jazz_sonic.cc jazz_sdl.cc \
       sgi_mc.cc sgi_hpc.cc sgi_scc.cc sgi_scsi.cc sgi_seeq.cc"
 cd "$ROOT"
 em++ -std=c++17 -O2 -DMIPS_EL -DNO_BOOST_SERIALIZATION \

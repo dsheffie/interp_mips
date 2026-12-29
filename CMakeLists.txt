@@ -108,7 +108,7 @@ file(WRITE ${GITHASH_CC} "const char *githash = \"${GIT_HASH}\";\n")
 set(SRCS
   main.cc pseudo_bios.cc loadelf.cc disassemble.cc helper.cc interpret.cc sparse_mem.cc
   cache_model.cc sgi_mc.cc sgi_hpc.cc sgi_scc.cc sgi_scsi.cc sgi_seeq.cc saveState.cc
-  gdbstub.cc shmem.cc cosim.cc jazz.cc jazz_esp.cc jazz_sonic.cc jazz_sdl.cc ${GITHASH_CC})
+  gdbstub.cc shmem.cc cosim.cc jazz.cc g364.cc jazz_esp.cc jazz_sonic.cc jazz_sdl.cc ${GITHASH_CC})
 
 if(MIPS_EL)
   set(EXE interp_mips_el)

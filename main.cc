@@ -129,6 +129,9 @@ int main(int argc, char *argv[]) {
       return 1;
     }
     s->jz = new jazz(s, nvram, jazz_ms_insns, disk, disk_write, net_tap);   /* --disk: SCSI ID 0; --net-tap: SONIC */
+    if(not nt_boot) {
+      s->jz->firmware_video_init();              /* our passive shim stands in for the PROM's G364 setup */
+    }
     if(!keys.empty() && !s->jz->load_keys(keys)) { std::cerr << "cannot read --keys " << keys << "\n"; return 1; }
     if(sdl_out) { disp = new jazz_sdl(s->jz, s); if(!disp->ok()) { delete disp; disp = nullptr; } }
     sm->route_jazz = true;

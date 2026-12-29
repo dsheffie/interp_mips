@@ -6,6 +6,8 @@
 #include <deque>
 #include <set>
 #include <string>
+#include <vector>
+#include "g364.hh"
 
 struct state_t;
 class jazz_esp;
@@ -13,7 +15,7 @@ class jazz_sonic;
 
 /* jazz: a Microsoft Jazz / MIPS Magnum 4000 platform for interp_mips (--jazz), little-endian.
  * Device behaviour follows the J0 QEMU traces and register-level docs (QEMU hw/mips/jazz.c,
- * hw/dma/rc4030.c, hw/display/g364fb.c, Linux asm/jazz.h); see ~/code/jazz/JAZZ_NT_HANDOFF.md.
+ * hw/dma/rc4030.c, Linux asm/jazz.h; the video board is the clean-room g364.hh); see ~/code/jazz/JAZZ_NT_HANDOFF.md.
  *
  * Physical map (anything >= 0x08000000 is routed here; RAM is 0..128 MiB):
  *   0x08000000..0x0fffffff  no memory (reads 0, writes dropped) so firmware memory sizing sees 128 MiB
@@ -38,6 +40,7 @@ public:
   bool ip3() const;                            /* local devices */
   bool ip6() const { return timer_pending; }   /* R4030 interval timer */
   bool reset_requested() const { return reset_req; }
+  void firmware_video_init();                  /* the PROM's G364 setup, for the --arcs (no PROM) boot */
   void dump_screen(const char *fn);            /* G364 frame buffer -> PPM */
   /* --keys: timed keyboard script, one event per line: <icnt> key <a+b+...> | type <text> |
    * screen <file.ppm>  ('#' comments).  Returns false if the file can't be read. */
@@ -68,12 +71,9 @@ private:
   /* NVRAM (DS1225, 8 KiB) */
   uint8_t *nvram = nullptr;
   int nvram_fd = -1;
-  /* G364 */
-  uint8_t palette[256][3];
-  uint32_t g364_width = 0, g364_height = 0, g364_top = 0, g364_ctla = 0;
-  uint8_t cursor_palette[3][3] = {};
-  uint16_t cursor_pat[512] = {};               /* 64x64 hardware cursor, 2 bits/pixel, 8 px per entry */
-  uint32_t cursor_pos = 0xffffffffu;           /* x << 12 | y (top-left) */
+  /* video board (clean-room model, g364.hh) */
+  g364_t g364;
+  std::vector<uint32_t> last_frame;            /* last rendered frame, 0x00RRGGBB */
   bool video_irq = false;                      /* G364 vertical retrace, cleared by any control write */
   uint64_t next_vblank = 0;
   /* i8042 */

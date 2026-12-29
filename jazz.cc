@@ -20,9 +20,6 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
- *
- * The G364 control-register decode and cursor follow QEMU hw/display/g364fb.c
- * (GPL-2.0-or-later); see THIRD_PARTY.md.
  */
 
 #include <vector>
@@ -46,7 +43,7 @@ jazz::jazz(state_t *s, const std::string &nvram_file, uint64_t ms_insns, const s
   : s(s), ms_insns(ms_insns) {
   memset(r4030, 0, sizeof(r4030));
   memset(cmos, 0, sizeof(cmos));
-  memset(palette, 0, sizeof(palette));
+  g364.reset();
   /* R4030 reset values (QEMU rc4030_reset): config, revision, refresh, NVRAM protect, remote speed */
   auto put32 = [&](uint32_t o, uint32_t v) {
     for(int i = 0; i < 4; i++) {
@@ -128,6 +125,9 @@ uint64_t jazz::read(uint64_t pa, int sz) {
 }
 
 uint64_t jazz::read_dev(uint64_t pa, int sz) {
+  if(g364_t::claims(pa)) {
+    return g364.read(pa, sz);                    /* video board: G364 registers + board registers */
+  }
   /* 32-bit R4030 registers with read side effects are handled as words */
   if(pa >= 0x80000000ULL and pa < 0x80001000ULL and sz >= 4) {
     uint32_t o = (uint32_t)(pa - 0x80000000ULL);
@@ -149,16 +149,6 @@ uint64_t jazz::read_dev(uint64_t pa, int sz) {
     update_isr();
     return rv;
   }
-  /* G364 geometry readback: the Linux g364fb driver READS DISPLAY_REG/VDISPLAY_REG to learn
-   * the mode the firmware set (NT instead WRITES them, handled in write() above).  Serve them
-   * back from the decoded fields -- the inverse of the write decode -- defaulting to 1280x1024
-   * (matching fb_width/fb_height) since our passive ARC shim never programs the G364. */
-  if(pa >= 0x60080000ULL and pa < 0x60082000ULL and sz >= 2) {
-    uint32_t o = (uint32_t)(pa - 0x60080000ULL);
-    if(o == 0x118) { return (g364_width  ? g364_width  : 1280) / 4; }   /* xres = val*4 */
-    if(o == 0x150) { return (g364_height ? g364_height : 1024) * 2; }   /* yres = val/2 */
-    return 0;
-  }
   uint64_t v = 0;
   for(int i = 0; i < sz; i++) {
     v |= uint64_t(read8(pa + i)) << (8*i);
@@ -170,6 +160,14 @@ void jazz::write(uint64_t pa, uint64_t v, int sz) {
   if(g_jazz_mmio) {
     fprintf(stderr, "[mmio] w %08llx sz=%d v=%llx pc=%08x icnt=%llu\n", (unsigned long long)pa, sz,
             (unsigned long long)v, (uint32_t)s->pc, (unsigned long long)s->icnt);
+  }
+  if(g364_t::claims(pa)) {
+    g364.write(pa, v, sz);
+    if(video_irq) {
+      video_irq = false;                         /* board: a video-board write acknowledges the retrace */
+      update_isr();
+    }
+    return;
   }
   if(pa >= 0x80000000ULL and pa < 0x80001000ULL and sz >= 4) {
     uint32_t o = (uint32_t)(pa - 0x80000000ULL);
@@ -186,44 +184,6 @@ void jazz::write(uint64_t pa, uint64_t v, int sz) {
   }
   for(int i = 0; i < sz; i++) {
     write8(pa + i, (v >> (8*i)) & 0xff);
-  }
-  if(pa >= 0x60080000ULL and pa < 0x60200000ULL and video_irq) {
-    video_irq = false;                           /* any G364 control write acknowledges the retrace (as QEMU) */
-    update_isr();
-  }
-  if(pa >= 0x60080000ULL and pa < 0x60082000ULL and sz >= 2) {
-    uint32_t o = (uint32_t)(pa - 0x60080000ULL);
-    uint32_t w = (uint32_t)v;
-    if(o >= 0x800 and o < 0x1000) {
-      int idx = (o - 0x800) >> 3;
-      palette[idx][0] = (w >> 16) & 0xff;
-      palette[idx][1] = (w >> 8) & 0xff;
-      palette[idx][2] = w & 0xff;
-    }
-    else if(o >= 0x1000 and o < 0x2000) {      /* cursor pattern */
-      cursor_pat[(o - 0x1000) >> 3] = (uint16_t)w;
-    }
-    else if(o >= 0x508 and o < 0x520) {        /* cursor palette (3 entries) */
-      int idx = (o - 0x508) >> 3;
-      cursor_palette[idx][0] = (w >> 16) & 0xff;
-      cursor_palette[idx][1] = (w >> 8) & 0xff;
-      cursor_palette[idx][2] = w & 0xff;
-    }
-    else if(o == 0x638) {
-      cursor_pos = w;
-    }
-    else if(o == 0x118) {
-      g364_width = w * 4;
-    }
-    else if(o == 0x150) {
-      g364_height = w / 2;
-    }
-    else if(o == 0x300) {
-      g364_ctla = w;
-    }
-    else if(o == 0x400) {
-      g364_top = w;
-    }
   }
 }
 
@@ -376,12 +336,6 @@ uint8_t jazz::read8(uint64_t pa) {
   if(pa >= 0x8000f000ULL and pa < 0x80010000ULL) {
     return led;
   }
-  if(pa >= 0x60000000ULL and pa < 0x60080000ULL) {
-    return (pa == 0x60000000ULL) ? 0x10 : 0;    /* G364 board ID ("Mips G364") */
-  }
-  if(pa >= 0x60080000ULL and pa < 0x60200000ULL) {
-    return 0;                                    /* G364 control: write-only here (QEMU reads 0) */
-  }
   if(pa >= 0x90000000ULL and pa < 0x90010000ULL) {
     if((pa & 0xffff) == 0x71) {
       return rtc_read(rtc_index);
@@ -467,9 +421,6 @@ void jazz::write8(uint64_t pa, uint8_t v) {
     led = v;
     return;
   }
-  if(pa >= 0x60000000ULL and pa < 0x60200000ULL) {
-    return;                                      /* G364 ID ROM (ignored) / control (decoded in write()) */
-  }
   if(pa >= 0x90000000ULL and pa < 0x90010000ULL) {
     if((pa & 0xffff) == 0x70) {
       rtc_index = v & 0x7f;
@@ -518,7 +469,7 @@ void jazz::tick(uint64_t ic) {
     timer_pending = true;
     next_tick += timer_period;
   }
-  if(g364_width != 0 and icnt >= next_vblank) {  /* ~60 Hz vertical retrace; NT's G364 driver moves the pointer there */
+  if(g364.width() != 0 and icnt >= next_vblank) {  /* ~60 Hz vertical retrace; NT's G364 driver moves the pointer there */
     next_vblank = icnt + 16 * ms_insns;
     if(not video_irq) {
       video_irq = true;
@@ -1100,9 +1051,30 @@ bool jazz::load_keys(const std::string &fn) {
   return true;
 }
 
+/* ---- the --arcs (clean-room Linux) boot has no PROM, so nothing programs the G364: do what the
+ * vendor PROM was observed to do (docs/g364.md 8A.2, firmware column): reset strobe, 64-bit boot
+ * location, VTG off, 1280x1024 8 bpp timing, mask, VTG on, top of screen 0.  The kernel's frame
+ * buffer driver reads the mode back from these registers and loads its own palette. */
+void jazz::firmware_video_init() {
+  static const uint32_t timing[][2] = {
+    {0x21, 23}, {0x22, 56}, {0x23, 320}, {0x24, 104}, {0x25, 206}, {0x26, 6}, {0x27, 2},
+    {0x28, 2}, {0x29, 62}, {0x2a, 2048}, {0x2b, 434}, {0x2c, 0}, {0x2d, 978}, {0x2e, 46},
+  };
+  const uint64_t base = 0x60080000ULL;
+  g364.write(0x60180000ULL, 0, 4);
+  g364.write(base, 0x76, 4);                     /* boot location: PLL x22, 64-bit register stride */
+  g364.write(base + 8 * 0x60, 0xb03000, 4);      /* Control A, VTG off */
+  for(const auto &t : timing) {
+    g364.write(base + 8 * t[0], t[1], 4);
+  }
+  g364.write(base + 8 * 0x40, 0xffffff, 4);      /* mask */
+  g364.write(base + 8 * 0x60, 0xb03001, 4);      /* Control A, VTG on */
+  g364.write(base + 8 * 0x80, 0, 4);             /* top of screen */
+}
+
 /* ---- G364 frame buffer dump ---- */
 void jazz::dump_screen(const char *fn) {
-  uint32_t w = g364_width ? g364_width : 1280, h = g364_height ? g364_height : 1024;
+  uint32_t w = fb_width(), h = fb_height();
   FILE *f = fopen(fn, "wb");
   if(f == nullptr) {
     return;
@@ -1118,33 +1090,20 @@ void jazz::dump_screen(const char *fn) {
 }
 
 /* ---- --sdl: live framebuffer export + host input injection ---- */
-uint32_t jazz::fb_width()  { return g364_width  ? g364_width  : 1280; }
-uint32_t jazz::fb_height() { return g364_height ? g364_height : 1024; }
+uint32_t jazz::fb_width()  { return g364.width()  ? g364.width()  : 1280; }
+uint32_t jazz::fb_height() { return g364.height() ? g364.height() : 1024; }
 
 void jazz::fb_rgba(uint32_t *dst) {
-  uint32_t w = fb_width(), h = fb_height();
-  const uint8_t *vram = s->mem.get_raw_ptr(0x40000000ULL + (g364_top & 0x7fffff));
-  for(uint32_t i = 0; i < w * h; i++) {
-    const uint8_t *p = palette[vram[i]];
-    dst[i] = 0xff000000u | (uint32_t(p[0]) << 16) | (uint32_t(p[1]) << 8) | p[2];
+  /* g364_t::render keeps nothing between frames and declines (returns false) while the timing
+   * generator is off or the mode is illegal; then the last good frame stays on screen. */
+  size_t n = (size_t)fb_width() * fb_height();
+  if(last_frame.size() != n) {
+    last_frame.assign(n, 0);
   }
-  /* G364 hardware cursor (NT's pointer): 64x64, 2 bpp, 0 = transparent, 1..3 = cursor palette */
-  if((g364_ctla & 0x00800000u) or cursor_pos == 0xffffffffu) {
-    return;
-  }
-  int cx = (int)(cursor_pos >> 12) & 0xfff, cy = (int)(cursor_pos & 0xfff);
-  for(int yy = 0; yy < 64; yy++) {
-    int y = cy + yy;
-    if(y < 0 or y >= (int)h) { continue; }
-    for(int xx = 0; xx < 64; xx++) {
-      int x = cx + xx;
-      if(x < 0 or x >= (int)w) { continue; }
-      int op = (cursor_pat[yy * 8 + xx / 8] >> ((xx & 7) * 2)) & 3;
-      if(op) {
-        const uint8_t *c = cursor_palette[op - 1];
-        dst[y * w + x] = 0xff000000u | (uint32_t(c[0]) << 16) | (uint32_t(c[1]) << 8) | c[2];
-      }
-    }
+  const uint8_t *vram = s->mem.get_raw_ptr(0x40000000ULL);
+  g364.render(vram, 0x800000, last_frame.data(), n);
+  for(size_t i = 0; i < n; i++) {
+    dst[i] = 0xff000000u | last_frame[i];
   }
 }
 

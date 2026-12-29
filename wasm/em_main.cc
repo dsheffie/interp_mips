@@ -173,6 +173,7 @@ static void boot(bool nt) {
     load_elf("/vmlinux.32", s);                /* sets s->pc = kernel entry */
     install_pseudo_bios(s, sm);                /* a0/a1/a2 = argc/argv/envp */
     if(!load_arcs("/jazz_arcs.bin")) { return; }
+    s->jz->firmware_video_init();              /* our passive shim stands in for the PROM's G364 setup */
     printf("[em] booting clean-room Linux/Jazz\n");
   }
 
