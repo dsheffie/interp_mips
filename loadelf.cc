@@ -20,7 +20,7 @@
 #ifdef __APPLE__
 #include "TargetConditionals.h"
 #ifdef TARGET_OS_MAC
-#include "osx_elf.h"
+#include <libelf/gelf.h>   /* MacPorts libelf */
 #endif
 #else
 #include <elf.h>

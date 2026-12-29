@@ -103,4 +103,3 @@ firmware blob `henry_arcs.bin` is built in `r9999/arcs/` (`make`).
 - **Linux/MIPS** IP22 and Jazz ports (David S. Miller, Ralf Baechle, Ladislav Michl, Thomas Bogendoerfer
   and others) and **NetBSD**: register definitions and expected device behaviour.
 - **Berkeley SoftFloat** (John R. Hauser) for floating point, and **capstone** for disassembly.
-- `osx_elf.h` is the GNU C Library's `elf.h` (LGPL-2.1+), as packaged for macOS by Mathias Lafeldt.
