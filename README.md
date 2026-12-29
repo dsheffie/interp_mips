@@ -98,8 +98,8 @@ firmware blob `henry_arcs.bin` is built in `r9999/arcs/` (`make`).
   models were checked against.
 - **IRIS** (Dominik Behr), the Rust Indy emulator: behaviour reference for the SEEQ Ethernet and SCC.
 - **QEMU**'s MIPS Magnum/Jazz board (Hervé Poussineau, with Fabrice Bellard and Mark Cave-Ayland on the
-  ESP): the Jazz SONIC, ESP, R4030 and G364 models follow it, and parts are derived from it (see
-  THIRD_PARTY.md).
+  ESP): the Jazz ESP and R4030 models follow it, and parts are derived from it (see THIRD_PARTY.md).
+  The SONIC and G364 models are written from National's and INMOS's data sheets.
 - **Linux/MIPS** IP22 and Jazz ports (David S. Miller, Ralf Baechle, Ladislav Michl, Thomas Bogendoerfer
   and others) and **NetBSD**: register definitions and expected device behaviour.
 - **Berkeley SoftFloat** (John R. Hauser) for floating point, and **capstone** for disassembly.
