@@ -397,6 +397,10 @@ void maybe_take_interrupt(state_t *s) {
   if(s->hpc) s->hpc->enet_poll();   /* drain the tap into the Seeq + deliver RX via DMA */
   if(s->hpc && s->hpc->ioc2_ip2_pending()) s->cpr0[CPR0_CAUSE] |=  (1u << 10);
   else                                     s->cpr0[CPR0_CAUSE] &= ~(1u << 10);
+  if(s->irq_shadow != 0) {
+    s->irq_shadow--;
+    return;
+  }
   uint32_t sr = s->cpr0[CPR0_SR], cause = s->cpr0[CPR0_CAUSE];
   if((sr & SR_IE) && !(sr & (SR_EXL | SR_ERL)) && (((cause & sr) & 0xff00u) != 0u)) {
     if(g_tally) {
@@ -4018,6 +4022,9 @@ void execMips(state_t *s) {
 	   * after the mtc0 that writes c0_sr at the given PC, so the timer fires in
 	   * the mtc0 shadow (the very next instruction).  If the FPGA bad-istack is
 	   * this hazard, the ISS -- which boots past today -- should now panic too. */
+	  if(rd == CPR0_SR and s->jz != nullptr) {
+	    s->irq_shadow = 3;
+	  }
 	  if(rd == CPR0_SR) {
 	    static const char *ip = getenv("MTC0_IRQ_PC");
 	    if(ip) {
@@ -4057,6 +4064,9 @@ void execMips(state_t *s) {
 	  if(rd == 7 && !s->silent) {
 	    fputc((int)(s->gpr[rt] & 0xff), stdout);
 	    fflush(stdout);
+	  }
+	  if(rd == CPR0_SR and s->jz != nullptr) {
+	    s->irq_shadow = 3;
 	  }
 	  HISTO(s, mipsInsn::DMTC0);
 	  break;

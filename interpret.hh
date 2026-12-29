@@ -168,6 +168,11 @@ public:
    * core.sv: n_epc = in_delay_slot ? pc-4 : pc; n_exc_in_delay = in_delay_slot). */
   bool in_delay_slot = false;
 
+  /* --jazz: instructions left in the R4000 MTC0 Status[IE] shadow (Uman Table F-2: 3
+   * instructions between the mtc0 and the first that can be interrupted).  NT 3.1's
+   * KiSystemService reads k0 right after the mtc0 that enables interrupts and relies on it. */
+  uint32_t irq_shadow = 0;
+
   /* Webpage stat only (wasm build): running count of executed branch/jump delay
    * slots that hold a NOP (inst == 0).  Incremented in execMips under
    * __EMSCRIPTEN__ so the native/cosim/FPGA-ISS paths stay bit-identical. */
